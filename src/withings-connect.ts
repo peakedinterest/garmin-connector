@@ -11,6 +11,11 @@ const STATE_SECONDS = 10 * 60;
 
 export async function handleWithings(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
+  // Withings checks that this address answers when the app is registered, which
+  // happens before the owner has a client ID and secret to save.
+  if (url.pathname === "/withings/callback" && !url.search) {
+    return page("Withings callback", "<p>This address is ready. Open <code>/withings/connect</code> to sign in.</p>");
+  }
   if (!withingsConfigured(env) || !env.OWNER_PASSPHRASE || env.OWNER_PASSPHRASE.length < 16) {
     return page("Withings isn't set up yet", "<p>Add <code>WITHINGS_CLIENT_ID</code> and <code>WITHINGS_CLIENT_SECRET</code> as secrets in Cloudflare, then open this page again.</p>", 503);
   }
@@ -68,8 +73,6 @@ async function start(request: Request, env: Env, url: URL): Promise<Response> {
 async function finish(request: Request, env: Env, url: URL): Promise<Response> {
   const state = url.searchParams.get("state") ?? "";
   if (!(await validState(request, env, state))) {
-    // Withings may check that the address answers when the app is registered.
-    if (!url.search) return page("Withings callback", "<p>This address is ready. Open <code>/withings/connect</code> to sign in.</p>");
     return page("Sign-in expired", "<p>Open <code>/withings/connect</code> and start again, in the same browser.</p>", 400);
   }
   const headers = new Headers({ "Set-Cookie": `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax` });
