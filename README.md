@@ -67,9 +67,18 @@ Once connected, it works on your phone too. You stay signed in as long as you us
 | `daily_health` | Day by day: sleep (stages, score, bed and wake time), overnight HRV and status, resting HR, Body Battery, stress, steps, intensity minutes. Up to 31 days per request |
 | `training_summary` | Weekly or monthly totals by activity type: sessions, distance, time, elevation, training load, average HR. Up to 400 days |
 | `nutrition` | Day by day: calories, protein, carbs and fat against your goals (Garmin's activity-adjusted goal where it has one), totals per meal, hydration and sweat loss, and averages across logged days. Can list each food with its amount (up to 7 days). Up to 14 days per request |
+| `withings_weight` | Optional: daily weigh-ins from a Withings scale (weight, body fat %, muscle). Up to 400 days |
 | `garmin_api_get` | Any other Personal API endpoint (weight, SpO2, heart rate zones, hydration and so on) as raw data |
 
 Units are metric (km, min/km). Dates use the time zone in `wrangler.jsonc` (America/Toronto).
+
+## Adding a Withings scale (optional)
+
+1. At https://developer.withings.com/dashboard/, create an application, choose **Public API integration**, and set the callback URL to your connector's address with `/withings/callback` on the end.
+2. In Cloudflare, open the Worker's settings and add two secrets: `WITHINGS_CLIENT_ID` and `WITHINGS_CLIENT_SECRET`. Never put them in these files.
+3. Open your connector's address with `/withings/connect` on the end, enter your passphrase and sign in to Withings.
+
+The Withings sign-in is stored encrypted and renews itself. Weigh-ins aren't stored. If you change the client secret, repeat step 3.
 
 ## Limits
 
@@ -116,5 +125,6 @@ and paste the new key. Claude keeps working without reconnecting.
 - `src/index.ts`: routing and sign-in setup
 - `src/authorize.ts`: the passphrase page
 - `src/garmin.ts`: talks to Garmin's Personal API
+- `src/withings.ts`, `src/withings-connect.ts`: optional Withings weigh-ins and sign-in
 - `src/tools.ts`: what Claude can ask for
 - `wrangler.jsonc`: Cloudflare settings

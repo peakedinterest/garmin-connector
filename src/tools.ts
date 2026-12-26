@@ -23,6 +23,7 @@ import {
   todayIn,
   weekStart,
 } from "./util";
+import { WithingsClient, WithingsError } from "./withings";
 
 const ACTIVITY_PAGE = 45; // Garmin's search fails above ~45 per page
 const MAX_HEALTH_DAYS = 31;
@@ -30,6 +31,7 @@ const MAX_FOOD_DETAIL_DAYS = 7;
 const MAX_NUTRITION_DAYS = 14; // one Garmin request per day; keeps each call inside Cloudflare's free-plan limits
 const MAX_SUMMARY_DAYS = 400;
 const MAX_SUMMARY_PAGES = 20;
+const MAX_WEIGHT_DAYS = 400;
 const RAW_OUTPUT_LIMIT = 60_000;
 
 const READ_ONLY = { readOnlyHint: true, idempotentHint: true, openWorldHint: true } as const;
@@ -51,9 +53,9 @@ async function run(work: () => Promise<unknown>): Promise<ToolResult> {
   try {
     return ok(await work());
   } catch (error) {
-    if (error instanceof GarminError || error instanceof RangeError) return fail(error.message);
+    if (error instanceof GarminError || error instanceof WithingsError || error instanceof RangeError) return fail(error.message);
     console.error("tool failure", error);
-    return fail(`Something went wrong talking to Garmin: ${error instanceof Error ? error.message : String(error)}`);
+    return fail(`Something went wrong: ${error instanceof Error ? error.message : String(error)}`);
   }
 }
 
@@ -74,7 +76,7 @@ function resolveRange(env: Env, start: string | undefined, end: string | undefin
 export function buildServer(env: Env): McpServer {
   const garmin = new GarminClient(env);
   const server = new McpServer(
-    { name: "garmin-connect-personal", version: "1.1.0" },
+    { name: "garmin-connect-personal", version: "1.2.0" },
     {
       instructions:
         "Read-only access to the owner's own Garmin Connect data through Garmin's official Personal API. " +
@@ -83,6 +85,7 @@ export function buildServer(env: Env): McpServer {
         "Use list_activities to find workouts, get_activity for one workout in depth, daily_health for sleep, HRV, " +
         "resting heart rate, Body Battery, stress and steps, training_summary for weekly or monthly volume, and " +
         "nutrition for logged food, macros against goals and hydration. " +
+        "withings_weight gives daily scale weigh-ins from Withings; use it for weight instead of Garmin's weight endpoint. " +
         "garmin_api_get reaches any other Personal API endpoint. Garmin's own derived metrics (VO2 max, recovery time, " +
         "training readiness) may be missing because Garmin does not always return them through this API.",
     },
@@ -513,6 +516,24 @@ export function buildServer(env: Env): McpServer {
         const text = JSON.stringify(data);
         if (text.length <= RAW_OUTPUT_LIMIT) return data;
         return { truncated: true, note: `Response was ${text.length} characters; showing the first ${RAW_OUTPUT_LIMIT}. Narrow the date range for complete data.`, partial_json: text.slice(0, RAW_OUTPUT_LIMIT) };
+      }),
+  );
+
+  // ---------------------------------------------------------------------------
+  server.registerTool(
+    "withings_weight",
+    {
+      title: "Daily weight (Withings)",
+      description:
+        "Daily scale weigh-ins from Withings: the first weigh-in of each day with its time, weight in lb and kg, body fat % and muscle mass, plus the average weight for the range. " +
+        `Defaults to the last 7 days; up to ${MAX_WEIGHT_DAYS} days per call. Days without a weigh-in are left out.`,
+      inputSchema: z.object({ start_date: dateField("First day"), end_date: dateField("Last day, inclusive; defaults to today") }),
+      annotations: READ_ONLY,
+    },
+    async (args) =>
+      run(async () => {
+        const { startDate, endDate } = resolveRange(env, args.start_date, args.end_date, 7, MAX_WEIGHT_DAYS);
+        return new WithingsClient(env).dailyWeights(startDate, endDate);
       }),
   );
 

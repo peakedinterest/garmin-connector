@@ -22,4 +22,6 @@
   // Secrets (set with `npx wrangler secret put <NAME>`, never stored here):
   //   GARMIN_API_KEY    your Garmin Connect Personal API key
   //   OWNER_PASSPHRASE  the passphrase you type once when connecting Claude
+  // Optional, for Withings weigh-ins:
+  //   WITHINGS_CLIENT_ID, WITHINGS_CLIENT_SECRET
 }

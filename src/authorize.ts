@@ -97,7 +97,7 @@ async function submitForm(request: Request, env: Env): Promise<Response> {
 
 // ---- passphrase check and attempt limits -----------------------------------
 
-async function matches(attempt: string, expected: string): Promise<boolean> {
+export async function matches(attempt: string, expected: string): Promise<boolean> {
   const encoder = new TextEncoder();
   const [a, b] = await Promise.all([
     crypto.subtle.digest("SHA-256", encoder.encode(attempt)),
@@ -106,12 +106,12 @@ async function matches(attempt: string, expected: string): Promise<boolean> {
   return crypto.subtle.timingSafeEqual(a, b);
 }
 
-async function tooManyFailures(env: Env, ip: string): Promise<boolean> {
+export async function tooManyFailures(env: Env, ip: string): Promise<boolean> {
   const [mine, all] = await Promise.all([env.OAUTH_KV.get(`authfail:ip:${ip}`), env.OAUTH_KV.get("authfail:all")]);
   return Number(mine ?? 0) >= MAX_FAILS_PER_IP || Number(all ?? 0) >= MAX_FAILS_TOTAL;
 }
 
-async function recordFailure(env: Env, ip: string): Promise<void> {
+export async function recordFailure(env: Env, ip: string): Promise<void> {
   const bump = async (key: string) => {
     const current = Number((await env.OAUTH_KV.get(key)) ?? 0);
     await env.OAUTH_KV.put(key, String(current + 1), { expirationTtl: FAIL_WINDOW_SECONDS });
@@ -155,7 +155,7 @@ ${state.error ? `<p class="error" role="alert">${escape(state.error)}</p>` : ""}
   return page("Connect to your Garmin data", body, status, headers);
 }
 
-function page(title: string, body: string, status = 200, headers = new Headers()): Response {
+export function page(title: string, body: string, status = 200, headers = new Headers()): Response {
   headers.set("Content-Type", "text/html; charset=utf-8");
   headers.set("Cache-Control", "no-store");
   headers.set("Referrer-Policy", "no-referrer");
@@ -200,6 +200,6 @@ export function infoPage(origin: string): Response {
   );
 }
 
-function escape(value: string): string {
+export function escape(value: string): string {
   return value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 }

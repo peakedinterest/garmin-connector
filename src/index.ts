@@ -2,6 +2,7 @@
 //
 //   /mcp            the connector Claude talks to (requires sign-in)
 //   /authorize      the one-time sign-in page (owner passphrase)
+//   /withings/*     optional one-time Withings sign-in, for scale weigh-ins
 //   /oauth/*        token and client-registration endpoints (handled by the OAuth library)
 //   /               a status page showing the address to add in Claude
 
@@ -10,6 +11,7 @@ import { createMcpHandler } from "@modelcontextprotocol/server";
 import { handleAuthorize, infoPage, SCOPE } from "./authorize";
 import type { Env } from "./env";
 import { buildServer } from "./tools";
+import { handleWithings } from "./withings-connect";
 
 const DAY = 24 * 60 * 60;
 
@@ -26,6 +28,7 @@ const site = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/authorize") return handleAuthorize(request, env);
+    if (url.pathname.startsWith("/withings/")) return handleWithings(request, env);
     if (url.pathname === "/" && request.method === "GET") return infoPage(url.origin);
     return new Response("Not found", { status: 404 });
   },

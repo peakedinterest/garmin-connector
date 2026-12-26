@@ -13,6 +13,12 @@ export interface Env {
   PUBLIC_URL?: string;
   /** Testing only: point the client at a mock Garmin API. Leave unset in production. */
   GARMIN_BASE_URL?: string;
+  /** Optional: Withings developer app, for reading scale weigh-ins (secrets). */
+  WITHINGS_CLIENT_ID?: string;
+  WITHINGS_CLIENT_SECRET?: string;
+  /** Testing only: point Withings calls at a mock server. Leave unset in production. */
+  WITHINGS_API_URL?: string;
+  WITHINGS_AUTHORIZE_URL?: string;
   /** Injected by the OAuth library into the default handler. */
   OAUTH_PROVIDER: OAuthHelpers;
 }
